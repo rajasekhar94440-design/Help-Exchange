@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="te">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b35">
+<title>HELP EXCHANGE</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--green:#123b35;--mint:#dff4e9;--cream:#f7f8f4;--ink:#172421;--muted:#61716c;--line:#dce5df}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);font-family:Arial,sans-serif;color:var(--ink)}
+header{background:var(--green);color:white;padding:24px 18px 22px;border-radius:0 0 24px 24px}
+header h1{margin:0;font-size:25px;letter-spacing:.4px}header p{margin:7px 0 0;color:#d8ebe3;font-size:14px}
+main{max-width:680px;margin:auto;padding:16px}
+.score{background:white;border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 3px 12px #123b350c}
+.score strong{font-size:30px;color:var(--green)}.score small{display:block;color:var(--muted);margin-top:3px}
+.pill{background:var(--mint);color:var(--green);padding:7px 10px;border-radius:20px;font-size:12px;font-weight:bold}
+h2{font-size:18px;margin:22px 0 10px}
+.panel,.request{background:white;border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:12px}
+label{display:block;font-size:13px;font-weight:bold;margin:10px 0 6px}
+input,textarea,select{width:100%;padding:12px;border:1px solid #cbd8d0;border-radius:10px;font:inherit;background:white}
+textarea{min-height:78px;resize:vertical}
+button{border:0;border-radius:11px;padding:12px 15px;background:var(--green);color:white;font-weight:bold;font-size:14px;cursor:pointer}
+button.secondary{background:var(--mint);color:var(--green)}button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.request h3{margin:0 0 6px;font-size:16px}.request p{margin:5px 0;color:var(--muted);font-size:14px;white-space:pre-wrap}
+.meta{font-size:12px;color:var(--muted);margin-top:9px}
+.empty{color:var(--muted);text-align:center;padding:20px;border:1px dashed #bdcbc2;border-radius:14px}
+.notice{font-size:13px;line-height:1.5;color:var(--muted);background:#eef5ef;padding:12px;border-radius:12px;margin-top:12px}
+nav{display:flex;gap:8px;margin:16px 0}nav button{flex:1}
+.hidden{display:none!important}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header><h1>🤝 HELP EXCHANGE</h1><p>Manam okariki okaram sahayam chesukundam</p></header>
+<main>
+<section class="score">
+ <div><strong id="score">50%</strong><small>Naa help score</small></div>
+ <span class="pill" id="status">Help cheyadaniki ready</span>
+</section>
+<div class="notice">Gender tho sambandham ledu. Evaraina help adagavachu, evarikaina help cheyavachu. Idi mee phone lo panicheye demo; inka vere users tho online ga connect kaadu.</div>
+<nav><button id="tabRequests" onclick="showTab('requests')">Help requests</button><button class="secondary" id="tabPost" onclick="showTab('post')">Help adagandi</button></nav>
+<section id="requestsView">
+<h2>Available help requests</h2>
+<div id="requests"></div>
+</section>
+<section id="postView" class="hidden">
+<h2>Help request post cheyandi</h2>
+<div class="panel">
+<label for="person">Mee peru (optional)</label><input id="person" placeholder="Mee peru">
+<label for="kind">Ye help kavali?</label><select id="kind"><option>Travel / Vehicle</option><option>Food</option><option>Medical assistance</option><option>Education</option><option>Emergency</option><option>Other</option></select>
+<label for="details">Vivaram</label><textarea id="details" placeholder="Meeku ye sahayam kavalo rayandi"></textarea>
+<label for="contact">Contact (demo kosam optional)</label><input id="contact" placeholder="Phone number / contact">
+<div class="actions"><button onclick="postRequest()">Post request</button></div>
+</div>
+</section>
+<section>
+<h2>Score & grace rules</h2>
+<div class="panel">
+<p style="margin-top:0">Help chesinappudu helper score perugutundi. Help pondinappudu receiver score taggutundi.</p>
+<ul><li>Score 0% ayithe first grace help: +20%</li><li>Malli 0% ayithe second grace help: +10%</li><li>Aa tarvatha help cheyyala vaddha anedi opposite person decision.</li></ul>
+<p class="meta">Demo lo score ni test cheyadaniki buttons use cheyandi. Real app lo verified help tarvatha matrame score update avvali.</p>
+<div class="actions"><button class="secondary" onclick="testReceive()">Nenu help pondanu (test)</button><button class="secondary" onclick="resetDemo()">Reset demo</button></div>
+</div>
+</section>
+<footer>HELP EXCHANGE • Demo version</footer>
+</main>
+<script>
+const KEY='help_exchange_v2';
+let state=JSON.parse(localStorage.getItem(KEY)||'null')||{score:50,graceUsed:0,requests:[]};
+function save(){localStorage.setItem(KEY,JSON.stringify(state));render()}
+function showTab(tab){document.getElementById('requestsView').classList.toggle('hidden',tab!=='requests');document.getElementById('postView').classList.toggle('hidden',tab!=='post');document.getElementById('tabRequests').className=tab==='requests'?'':'secondary';document.getElementById('tabPost').className=tab==='post'?'':'secondary'}
+function render(){
+ document.getElementById('score').textContent=state.score+'%';
+ document.getElementById('status').textContent=state.score>0?'Help cheyadaniki ready':'Grace support rules apply';
+ const root=document.getElementById('requests');
+ if(!state.requests.length){root.innerHTML='<div class="empty">Inka requests levu. Modati request post cheyandi.</div>';return}
+ root.innerHTML=state.requests.map((r,i)=>`<article class="request"><h3>${esc(r.kind)}</h3><p>${esc(r.details)}</p><div class="meta">By ${esc(r.person||'Anonymous')} • ${esc(r.contact||'Contact not shared')} • ${r.done?'Help completed':'Waiting for help'}</div><div class="actions">${r.done?'<span class="pill">Completed</span>':`<button onclick="offerHelp(${i})">Nenu help chestanu</button>`}<button class="secondary" onclick="removeRequest(${i})">Remove</button></div></article>`).join('');
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function postRequest(){let details=document.getElementById('details').value.trim();if(!details){alert('Help details rayandi');return}state.requests.unshift({person:document.getElementById('person').value.trim(),kind:document.getElementById('kind').value,details,contact:document.getElementById('contact').value.trim(),done:false});document.getElementById('details').value='';save();showTab('requests')}
+function offerHelp(i){if(state.score<=0){alert('Mee score 0%. Grace rules prakaram ee request ki help cheyyala vaddha ani request pettina person decide chestaru.');return}if(!confirm('Help complete ayyindani confirm chestunnara? Demo lo score +5 avutundi.'))return;state.requests[i].done=true;state.score=Math.min(100,state.score+5);save();alert('Thank you! Mee help score 5% perigindi.')}
+function removeRequest(i){if(confirm('Ee request remove cheyyala?')){state.requests.splice(i,1);save()}}
+function testReceive(){if(state.score>0){state.score=Math.max(0,state.score-10);alert('Demo: help pondinanduku 10% taggindi.')}else if(state.graceUsed<2){let bonus=state.graceUsed===0?20:10;state.graceUsed++;state.score=bonus;alert('Grace support: '+bonus+'% add ayyindi.')}else{alert('Grace attempts aipoyayi. Ippudu help cheyyala vaddha anedi opposite person decide chestaru.')}save()}
+function resetDemo(){if(confirm('Demo data motham reset cheyyala?')){state={score:50,graceUsed:0,requests:[]};save()}}
+render();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+</body></html>
